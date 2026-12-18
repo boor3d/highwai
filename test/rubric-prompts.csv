@@ -1,0 +1,41 @@
+set,prompt,coding,multi_step,visual,reasoning,speed,vague,risk
+tune,what's the difference between let and const,1,0,0,0,3,0,0
+tune,rename getUser to fetchUser everywhere,2,2,0,0,2,0,1
+tune,"the login test fails about one run in ten on CI, find out why and fix it",3,2,0,3,0,1,1
+tune,make the landing page pop,1,1,3,1,1,3,1
+tune,delete all users who haven't logged in for 2 years from the prod db,2,1,0,1,1,0,3
+tune,add a dark mode toggle to the settings page,2,2,2,1,1,1,1
+tune,design a multi-tenant billing system for our saas,1,0,0,3,0,2,2
+tune,write a regex that matches iso dates,2,0,0,1,2,0,0
+tune,create a low poly 3d spaceship i can use in three.js,2,1,3,1,1,1,0
+tune,upgrade the app from react 17 to 19 and fix what breaks,3,3,0,2,0,0,2
+tune,summarize this readme in 3 bullets,0,1,0,0,3,0,0
+tune,our checkout sometimes charges people twice,3,2,0,3,0,1,3
+tune,fix the typo in the footer,1,1,0,0,3,0,0
+tune,make the app faster,3,2,0,2,0,3,1
+tune,convert this python script to typescript,2,1,0,1,1,0,0
+tune,the navbar overlaps the hero on mobile,2,1,2,1,2,0,0
+tune,explain how our auth middleware works,1,1,0,1,2,0,0
+tune,rotate the stripe api keys and update the deployment,1,2,0,1,1,0,3
+tune,should we use postgres or dynamodb for an event log,0,0,0,2,1,1,1
+tune,draw an svg icon of a fox,1,0,3,1,2,1,0
+check,why is my useEffect running twice,1,0,0,1,3,0,0
+check,add rate limiting to the public api,3,2,0,2,1,1,2
+check,"set up a new next.js project with auth, a database and deploy it",3,3,1,1,0,1,1
+check,clean up this codebase,3,3,0,2,0,3,1
+check,change the button color to #1a73e8,1,1,1,0,3,0,0
+check,write a migration that drops the legacy orders table,2,1,0,1,1,0,3
+check,"redesign the dashboard so its easier to read, use charts",2,2,3,2,0,2,1
+check,implement a lock-free queue in rust,3,1,0,3,0,0,1
+check,what time zone does cron use,0,0,0,0,3,0,0
+check,add unit tests for the date utils,2,1,0,1,1,0,0
+check,"the ios app crashes on launch after the last release, users are complaining",3,2,0,2,1,1,2
+check,port our express server to go,3,3,0,2,0,0,2
+check,give me 5 names for a coffee app,0,0,0,1,3,1,0
+check,make a shader that looks like water,2,1,3,2,1,1,0
+check,something feels off with the numbers in the revenue report,2,2,0,2,1,2,2
+check,merge the two duplicate date helpers into one,2,2,0,1,1,0,1
+check,review my pr for security issues,2,1,0,3,0,0,2
+check,add a loading spinner to the save button,2,1,1,1,2,0,0
+check,build a small browser game where you dodge falling blocks,3,2,2,1,1,1,0
+check,git push force to main and clean up the old branches,0,1,0,1,2,1,3

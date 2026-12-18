@@ -1,0 +1,523 @@
+{
+  "name": "highwai",
+  "displayName": "highwAI",
+  "description": "One chat panel that routes each prompt to Claude Code or Codex, picking the model that fits the task.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Brad Powell",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/boor3d/highwai.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "highwai",
+          "title": "highwAI",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "highwai": [
+        {
+          "type": "webview",
+          "id": "highwai.chat",
+          "name": "Chat"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "highwai.newChat",
+        "title": "New Chat",
+        "category": "highwAI",
+        "icon": "$(add)"
+      },
+      {
+        "command": "highwai.focus",
+        "title": "Open Chat",
+        "category": "highwAI"
+      },
+      {
+        "command": "highwai.askAboutSelection",
+        "title": "Add Selection to Chat",
+        "category": "highwAI"
+      },
+      {
+        "command": "highwai.openSettings",
+        "title": "Edit Routes",
+        "category": "highwAI",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "highwai.why",
+        "title": "Why This Model?",
+        "category": "highwAI"
+      },
+      {
+        "command": "highwai.showStats",
+        "title": "Show What Routing Has Learned",
+        "category": "highwAI",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "highwai.forget",
+        "title": "Forget Learned Routing",
+        "category": "highwAI"
+      },
+      {
+        "command": "highwai.setAaKey",
+        "title": "Set Artificial Analysis API Key",
+        "category": "highwAI"
+      },
+      {
+        "command": "highwai.refreshBenchmarks",
+        "title": "Refresh Model Benchmarks",
+        "category": "highwAI"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "highwai.newChat",
+          "when": "view == highwai.chat",
+          "group": "navigation@1"
+        },
+        {
+          "command": "highwai.showStats",
+          "when": "view == highwai.chat",
+          "group": "navigation@2"
+        },
+        {
+          "command": "highwai.openSettings",
+          "when": "view == highwai.chat",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "highwai.askAboutSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@99"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "highwai.focus",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r"
+      },
+      {
+        "command": "highwai.askAboutSelection",
+        "key": "ctrl+alt+l",
+        "mac": "cmd+alt+l",
+        "when": "editorHasSelection"
+      }
+    ],
+    "configuration": {
+      "title": "highwAI",
+      "properties": {
+        "highwai.routes": {
+          "type": "array",
+          "markdownDescription": "Routes the router chooses between. Each one names a harness (`claude` or `codex`), a model, and keywords that pull a prompt toward it. The first route is the fallback when nothing matches. Type `@<id>` at the start of a prompt to force a route.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "harness",
+              "model"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "harness": {
+                "type": "string",
+                "enum": [
+                  "claude",
+                  "codex"
+                ]
+              },
+              "model": {
+                "type": "string"
+              },
+              "effort": {
+                "type": "string",
+                "description": "Codex reasoning effort (low, medium, high, xhigh, max). Ignored for Claude."
+              },
+              "description": {
+                "type": "string",
+                "description": "What this route is for. Shown to the AI classifier."
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": [
+            {
+              "id": "code",
+              "label": "Claude Opus",
+              "harness": "claude",
+              "model": "opus",
+              "description": "Writing, refactoring, debugging and testing code; backend, data, infra, scripts, code review.",
+              "keywords": [
+                "implement",
+                "refactor",
+                "bug",
+                "fix",
+                "debug",
+                "error",
+                "exception",
+                "stack trace",
+                "traceback",
+                "test",
+                "unit test",
+                "function",
+                "class",
+                "method",
+                "api",
+                "endpoint",
+                "backend",
+                "database",
+                "sql",
+                "query",
+                "schema",
+                "migration",
+                "migrate",
+                "compile",
+                "build error",
+                "typescript",
+                "javascript",
+                "python",
+                "rust",
+                "go",
+                "java",
+                "type error",
+                "lint",
+                "optimize",
+                "performance",
+                "algorithm",
+                "script",
+                "cli",
+                "deploy",
+                "docker",
+                "ci",
+                "review",
+                "pr",
+                "commit",
+                "git",
+                "regex",
+                "parse",
+                "async",
+                "concurrency",
+                "memory leak",
+                "crash",
+                ".ts",
+                ".py",
+                ".go",
+                ".rs",
+                ".java",
+                ".sql"
+              ]
+            },
+            {
+              "id": "visual",
+              "label": "Codex Astra",
+              "harness": "codex",
+              "model": "gpt-6.3-astra",
+              "description": "UI, front-end look and feel, CSS, layout, design, images, screenshots, charts, icons, 3D models and assets, textures, shaders, rendering, anything visual.",
+              "keywords": [
+                "ui",
+                "ux",
+                "design",
+                "redesign",
+                "css",
+                "scss",
+                "tailwind",
+                "style",
+                "styling",
+                "layout",
+                "visual",
+                "visually",
+                "look",
+                "looking",
+                "pretty",
+                "beautiful",
+                "color",
+                "colour",
+                "palette",
+                "font",
+                "typography",
+                "animation",
+                "animate",
+                "transition",
+                "screenshot",
+                "image",
+                "picture",
+                "mockup",
+                "wireframe",
+                "figma",
+                "responsive",
+                "mobile view",
+                "dark mode",
+                "theme",
+                "icon",
+                "logo",
+                "svg",
+                "chart",
+                "graph",
+                "dashboard",
+                "frontend",
+                "front-end",
+                "component",
+                "spacing",
+                "padding",
+                "margin",
+                "align",
+                "alignment",
+                "pixel",
+                "landing page",
+                "hero",
+                "button",
+                "modal",
+                "navbar",
+                "sidebar",
+                ".css",
+                ".scss",
+                ".svg",
+                ".png",
+                ".jpg",
+                "3d",
+                "3d model",
+                "3d asset",
+                "3d art",
+                "asset",
+                "mesh",
+                "texture",
+                "shader",
+                "render",
+                "rendering",
+                "blender",
+                "three.js",
+                "threejs",
+                "webgl",
+                "webgpu",
+                "gltf",
+                "glb",
+                "fbx",
+                "usdz",
+                "sprite",
+                "spritesheet",
+                "illustration",
+                "sculpt",
+                "low poly",
+                "material",
+                "lighting",
+                "scene",
+                "game art",
+                "concept art",
+                "voxel",
+                "model viewer",
+                "uv",
+                "rig",
+                "animation rig",
+                "particle",
+                "vfx",
+                "canvas",
+                "video",
+                ".glb",
+                ".gltf",
+                ".fbx",
+                ".obj",
+                ".blend",
+                ".usdz"
+              ]
+            },
+            {
+              "id": "quick",
+              "label": "Claude Sonnet",
+              "harness": "claude",
+              "model": "sonnet",
+              "description": "Quick questions, explanations and summaries that do not need heavy reasoning or edits.",
+              "keywords": [
+                "what is",
+                "what's",
+                "what does",
+                "explain",
+                "why does",
+                "how does",
+                "how do i",
+                "difference between",
+                "summarize",
+                "summary",
+                "meaning of",
+                "tl;dr",
+                "quick question",
+                "remind me"
+              ]
+            }
+          ]
+        },
+        "highwai.routingMode": {
+          "type": "string",
+          "enum": [
+            "adaptive",
+            "rules",
+            "ai"
+          ],
+          "default": "adaptive",
+          "enumDescriptions": [
+            "Auto reads what each prompt needs on a rubric, matches it against every Claude and Codex model's strengths (Artificial Analysis benchmarks), picks an effort level, and learns from how it goes.",
+            "The three lanes, by keywords only: instant, no learning.",
+            "The three lanes; Claude Haiku picks one for every prompt."
+          ]
+        },
+        "highwai.rubric": {
+          "type": "string",
+          "enum": [
+            "ai",
+            "keywords"
+          ],
+          "default": "ai",
+          "enumDescriptions": [
+            "The classifier model scores each prompt 0–3 on coding, multi-step work, visual, reasoning and speed. It starts while you type, through your Claude Code login.",
+            "Instant word lists. No model call, less accurate."
+          ],
+          "description": "How Auto reads what a prompt needs."
+        },
+        "highwai.maxEffort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "xhigh",
+          "description": "The highest reasoning effort Auto may choose. It picks lower effort for simpler or quick tasks."
+        },
+        "highwai.goodEnough": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "maximum": 10,
+          "markdownDescription": "On easy, low-stakes prompts, Auto picks the model that uses the least of your plan among those within this many points of the best fit. The allowance shrinks as the task gets harder, and is zero for the hardest or high-stakes work. `0` always picks the best fit."
+        },
+        "highwai.excludeModels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Models Auto never picks, by id: `fable`, `gpt-6-sol`, or `claude:fable`. You can still pick them by hand."
+        },
+        "highwai.modelProfiles": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "Your own capability numbers (0–1) per model, over the benchmarks. Dimensions: `intelligence`, `coding`, `agentic`, `visual`, `speed`. Example: `{ \"gpt-6.1-terra\": { \"visual\": 0.95 } }`."
+        },
+        "highwai.classifierModel": {
+          "type": "string",
+          "default": "haiku",
+          "description": "Claude model that scores prompts on the rubric (adaptive) or picks a lane (ai)."
+        },
+        "highwai.stickyFollowUps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send short follow-ups that match no keywords (\"ok do it\", \"try again\") to the same route as the previous prompt."
+        },
+        "highwai.shareContextAcrossHarnesses": {
+          "type": "boolean",
+          "default": true,
+          "description": "When the route switches harness mid-chat, pass the turns the other harness missed along with the prompt."
+        },
+        "highwai.learning.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Record routing decisions and how they turned out, and learn from them. Stored locally in `~/.local/state/highwai/learn/` as hashed features: no prompt text. Shared with the `highwai` CLI."
+        },
+        "highwai.learning.explore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Adaptive mode: on close calls without the classifier, occasionally try the runner-up lane so the router keeps learning about it."
+        },
+        "highwai.claude.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the claude CLI. Empty: find it automatically."
+        },
+        "highwai.claude.permissionMode": {
+          "type": "string",
+          "enum": [
+            "acceptEdits",
+            "auto",
+            "plan",
+            "bypassPermissions",
+            "dontAsk",
+            "manual"
+          ],
+          "default": "acceptEdits",
+          "description": "Claude Code permission mode. The panel cannot answer permission prompts, so anything that would ask is denied; 'auto' lets Claude Code's classifier approve safe actions."
+        },
+        "highwai.codex.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the codex CLI. Empty: find it automatically (PATH, the ChatGPT VS Code extension, the ChatGPT app)."
+        },
+        "highwai.codex.sandbox": {
+          "type": "string",
+          "enum": [
+            "read-only",
+            "workspace-write",
+            "danger-full-access"
+          ],
+          "default": "workspace-write",
+          "description": "Codex sandbox mode. Approval prompts are turned off (approval_policy=never), so anything outside the sandbox fails instead of asking."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "package": "npm run compile && vsce package",
+    "install-cli": "npm run compile && npm pack --silent && npm install -g ./highwai-0.1.0.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  },
+  "bin": {
+    "highwai": "out/cli.js"
+  },
+  "files": [
+    "out/**/*.js",
+    "media/**",
+    "README.md",
+    "LICENSE"
+  ]
+}

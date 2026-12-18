@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width"><meta charset="utf-8">
+<style>
+:root{--vscode-font-family:-apple-system,BlinkMacSystemFont,sans-serif;--vscode-font-size:13px;--vscode-foreground:#cccccc;--vscode-sideBar-background:#181818;--vscode-descriptionForeground:#9d9d9d;--vscode-input-background:#2a2a2a;--vscode-input-border:#3c3c3c;--vscode-focusBorder:#0078d4;--vscode-input-foreground:#ccc;--vscode-editor-font-family:Menlo,monospace;--vscode-editor-font-size:12px;--vscode-button-background:#0078d4;--vscode-button-foreground:#fff;--vscode-textLink-foreground:#4daafc;--vscode-widget-border:#313131;--vscode-dropdown-background:#313131;--vscode-dropdown-foreground:#ccc;--vscode-textCodeBlock-background:#2b2b2b}
+body{width:420px;height:760px;border-right:1px solid #333}
+</style>
+<link rel="stylesheet" href="../media/chat.css">
+</head><body>
+<main id="log" aria-live="polite">
+  <section id="empty">
+    <div id="logo" aria-label="highwAI"></div>
+    <div class="tagline">ADAPTIVE MODEL ROUTING<span class="ver">v0.1.0</span></div>
+    <p class="lede">Each prompt goes to Claude Code or Codex, at the model and effort that fit the task. It learns from how the replies go.</p>
+    <section class="card">
+      <h3>System</h3>
+      <dl>
+        <dt>dir</dt><dd id="ws"></dd>
+        <dt>mode</dt><dd id="modeRow"></dd>
+        <dt>bench</dt><dd id="benchRow"></dd>
+        <dt>link</dt><dd><span class="m">◆ claude code · ◇ codex</span></dd>
+      </dl>
+    </section>
+    <section class="card">
+      <h3>Shortcuts</h3>
+      <ul id="routeList"></ul>
+    </section>
+    <section class="card">
+      <h3>Controls</h3>
+      <ul>
+        <li><kbd>@opus</kbd><span>use this model</span></li>
+        <li><kbd>@opus:max</kbd><span>this model at this effort</span></li>
+        <li><kbd>!high</kbd><span>pin the effort for one prompt</span></li>
+        <li><kbd>think harder</kbd><span>rerun one effort up</span></li>
+        <li><kbd>/compare</kbd><span>two models side by side, you pick</span></li>
+      </ul>
+    </section>
+  </section>
+</main>
+<footer id="composer">
+  <div id="box">
+    <div class="line"><span class="caret">❯</span><textarea id="input" rows="1" placeholder="Ask anything"></textarea></div>
+    <div id="preview"></div>
+    <div id="bar">
+      <select id="route" title="Route"></select>
+      <select id="effort" title="Reasoning effort"></select>
+      <button id="send" title="Send (Enter)" aria-label="Send">⏎</button>
+    </div>
+  </div>
+  <div id="status"><span id="mode"></span><span id="learned"></span><span class="keys">⏎ send · ⇧⏎ new line · esc stop</span></div>
+  <div id="bench"></div>
+</footer>
+<script>window.acquireVsCodeApi=()=>({postMessage:m=>console.log('post',m),getState:()=>({}),setState:()=>{}});</script>
+<script src="../media/chat.js"></script>
+<script>
+const WHY={"plain":"Coding task · good enough, with 2.6× less usage than 6.3 Astra","task":"compare caching options and recommend one","readBy":"read by haiku","needs":[{"key":"coding","label":"coding","level":2},{"key":"agentic","label":"multi-step","level":1},{"key":"visual","label":"visual","level":0},{"key":"reasoning","label":"hard reasoning","level":1},{"key":"speed","label":"speed","level":1},{"key":"vague","label":"open-ended","level":0},{"key":"risk","label":"stakes","level":1}],"options":[{"harness":"codex","name":"gpt-6.3-astra","short":"6.3 Astra","effort":"medium","fit":79.64063317029684,"learned":0.6,"wait":3.35,"usage":2.5531914893617023,"chosen":false},{"harness":"codex","name":"gpt-6.2-astra","short":"6.2 Astra","effort":"medium","fit":78.95411101790357,"learned":0,"wait":3.18,"usage":4.161390762843799,"chosen":false},{"harness":"codex","name":"gpt-6.3-astra","short":"6.3 Astra","effort":"high","fit":78.88594695551221,"learned":0,"wait":14.03,"usage":5.085106382978724,"chosen":false},{"harness":"codex","name":"gpt-6.2-sol","short":"6.2 Sol","effort":"medium","fit":78.37174655513823,"learned":-1.2,"wait":3.74,"usage":1,"chosen":true},{"harness":"codex","name":"gpt-6.2-sol","short":"6.2 Sol","effort":"high","fit":77.85839983752271,"learned":0,"wait":16.64,"usage":1.3829787234042554,"chosen":false}],"notes":["Good enough: 1.3 points behind 6.3 Astra medium. Easy, low-stakes work may give up 3 to save usage.","One level higher (high) would add 2.0 points of quality for 4.4× the wait."]};
+const P=(m)=>window.postMessage(m,'*');
+const routes=[{id:'code',label:'Claude Opus',harness:'claude',model:'opus'},{id:'visual',label:'Codex Astra',harness:'codex',model:'gpt-6.3-astra'},{id:'quick',label:'Claude Sonnet',harness:'claude',model:'sonnet'}];
+P({type:'init',routes,models:[{"pick":"claude:fable","id":"fable","label":"Claude Fable","harness":"claude","description":"Most capable Claude model (needs usage credits on some plans)"},{"pick":"claude:opus","id":"opus","label":"Claude Opus","harness":"claude","description":"Deep coding and reasoning"},{"pick":"claude:sonnet","id":"sonnet","label":"Claude Sonnet","harness":"claude","description":"Fast, capable everyday model"},{"pick":"claude:haiku","id":"haiku","label":"Claude Haiku","harness":"claude","description":"Fastest and lightest"},{"pick":"codex:gpt-6.3-astra","id":"gpt-6.3-astra","label":"GPT-6.3-Astra","harness":"codex","description":"Our most capable and intuitive model"},{"pick":"codex:gpt-6.2-astra","id":"gpt-6.2-astra","label":"GPT-6.2-Astra","harness":"codex","description":"Previous generation model for complex coding and professional work"},{"pick":"codex:gpt-6.2-sol","id":"gpt-6.2-sol","label":"GPT-6.2-Sol","harness":"codex","description":"Fast, go-to model for coding and everyday work"},{"pick":"codex:gpt-6.1-terra","id":"gpt-6.1-terra","label":"GPT-6.1 Terra","harness":"codex","description":"Efficient model that excels at visual understanding and computer use"},{"pick":"codex:gpt-6.1-sol","id":"gpt-6.1-sol","label":"GPT-6.1-Sol","harness":"codex","description":"Previous generation model for coding and everyday work"},{"pick":"codex:gpt-6-astra","id":"gpt-6-astra","label":"GPT-6-Astra","harness":"codex","description":"Previous generation model for complex coding and professional work"},{"pick":"codex:gpt-6-sol","id":"gpt-6-sol","label":"GPT-6-Sol","harness":"codex","description":"Legacy model for coding and everyday work"},{"pick":"codex:gpt-6-luna","id":"gpt-6-luna","label":"GPT-6-Luna","harness":"codex","description":"Fast and affordable model for easier tasks"},{"pick":"codex:gpt-5.6-luna","id":"gpt-5.6-luna","label":"GPT-5.6-Luna","harness":"codex","description":"Legacy fast model for simpler tasks"}],workspace:'my-app',mode:'adaptive',rubric:'haiku',learned:'12 outcomes learned',bench:'Benchmarks: Artificial Analysis (artificialanalysis.ai) · 3h ago'});
+if(location.hash==='#chat') setTimeout(()=>{
+ P({type:'userTurn',turnId:'t1',text:'Fix the race condition in the session cache and add a test'});
+ P({type:'turnStart',turnId:'t1',route:routes[0],reason:'Hard coding task · best fit',how:'learned'});
+ P({type:'event',turnId:'t1',event:{kind:'thinking',id:'a',text:'The cache reads and writes without a lock…'}});
+ P({type:'event',turnId:'t1',event:{kind:'tool',id:'1',title:'Read src/cache/session.ts',status:'done',output:'export class SessionCache {…}'}});
+ P({type:'event',turnId:'t1',event:{kind:'tool',id:'2',title:'Edit src/cache/session.ts',status:'done',output:''}});
+ P({type:'event',turnId:'t1',event:{kind:'tool',id:'3',title:'$ npm test -- session',status:'done',output:'PASS  src/cache/session.test.ts\n  ✓ concurrent gets share one fetch (12 ms)'}});
+ P({type:'event',turnId:'t1',event:{kind:'text',id:'b',text:'Fixed. Two concurrent `get()` calls could both miss and fetch twice. `src/cache/session.ts` now stores the **in-flight promise**:\n\n```ts\nconst pending = this.inflight.get(key) ?? this.fetch(key);\nthis.inflight.set(key, pending);\n```\n\n- Added a test for concurrent gets\n- All 14 tests pass'}});
+ P({type:'event',turnId:'t1',event:{kind:'done',finalText:'',usage:'2717 new · 26116 cached · 98 out'}});
+ P({type:'turnEnd',turnId:'t1',canRate:true});
+ P({type:'rated',turnId:'t1',good:true});
+ P({type:'userTurn',turnId:'tl',text:'Compare our three caching options and tell me which to use'});
+ P({type:'turnStart',turnId:'tl',route:{id:'gpt-6.2-sol',label:'GPT-6.2-Sol',harness:'codex',model:'gpt-6.2-sol',effort:'medium'},reason:'Coding task · good enough, with 2.6× less usage than 6.3 Astra',how:'learned'});
+ ['Read src/cache/index.ts','Read src/cache/redis.ts','Grep ttl in src','$ npm ls ioredis','Read src/cache/memory.ts','Edit docs/cache.md','$ npm test'].forEach((x,i)=>P({type:'event',turnId:'tl',event:{kind:'tool',id:'l'+i,title:x,status:i===3?'error':'done',output:'ok'}}));
+ P({type:'event',turnId:'tl',event:{kind:'text',id:'lt',text:'## Use Redis for sessions\n\nIt is the only option that survives a deploy **and** is shared between servers. The other two each miss one of those.\n\n| Option | Survives a deploy | Shared | Typical read |\n|---|---|---|---|\n| Redis | yes | yes | 1 ms |\n| In memory | no | no | under 0.1 ms |\n| SQLite file | yes | no | 0.3 ms |\n\n### What to change\n\n- Point `src/cache/index.ts` at the Redis store. The interface is already the same, so nothing that calls it needs to change.\n- Set a one-hour expiry. Sessions last 45 minutes, so nothing is dropped early.\n\n```ts\n// one hour, in seconds\nexport const ttl = 60 * 60;\nconst url = "redis://localhost:6379";\nreturn createStore({ url, ttl });\n```'}});
+ P({type:'event',turnId:'tl',event:{kind:'done',finalText:'',usage:'2717 new · 26116 cached · 98 out'}});
+ P({type:'turnEnd',turnId:'tl',canRate:true});
+ P({type:'whyData',turnId:'tl',why:WHY});
+ P({type:'userTurn',turnId:'t1b',text:'what does the retry helper do?'});
+ P({type:'turnStart',turnId:'t1b',route:routes[2],reason:'Quick task · good enough, with 2.6× less usage than 6.3 Astra',how:'ai'});
+ P({type:'event',turnId:'t1b',event:{kind:'text',id:'q',text:'It wraps a call and retries it up to 3 times with exponential backoff.'}});
+ P({type:'turnEnd',turnId:'t1b',canRate:true});
+ P({type:'userTurn',turnId:'tc',text:'why does the login test flake on CI?'});
+ P({type:'turnStart',turnId:'tc',route:{id:'gpt-6.3-astra',label:'GPT-6.3-Astra',harness:'codex',model:'gpt-6.3-astra',effort:'high'},reason:'Answer 1 · Hard coding task · best fit',how:'learned'});
+ P({type:'sideTurn',turnId:'tcb'});
+ P({type:'turnStart',turnId:'tcb',route:{id:'code',label:'Claude Opus',harness:'claude',model:'opus',effort:'xhigh'},reason:'Answer 2 · the strongest other model',how:'learned'});
+ P({type:'event',turnId:'tc',event:{kind:'text',id:'a',text:'The test waits on a fixed 500 ms timeout while the session cookie is written asynchronously; on slower CI runners the cookie lands later.'}});
+ P({type:'event',turnId:'tcb',event:{kind:'text',id:'b',text:'Two causes: a shared test user across parallel workers, and a race between the cookie write and the redirect.'}});
+ P({type:'turnEnd',turnId:'tc',compare:'c1',which:'a'});
+ P({type:'turnEnd',turnId:'tcb',compare:'c1',which:'b'});
+ P({type:'userTurn',turnId:'t1c',text:'migrate the build from webpack to vite'});
+ P({type:'turnStart',turnId:'t1c',route:{id:'fable',label:'Claude Fable',harness:'claude',model:'fable',effort:'high'},reason:'Multi-step coding task · best fit',how:'learned'});
+ P({type:'event',turnId:'t1c',event:{kind:'notice',text:"fable isn't available to you (Fable 5.2 requires usage credits). Auto will skip it for a week. Moving to gpt-6.3-astra · high."}});
+ P({type:'event',turnId:'t1c',event:{kind:'text',id:'z',text:'Starting the migration: reading webpack.config.js first.'}});
+ P({type:'userTurn',turnId:'t2',text:'Now make the settings page look more modern, the buttons are ugly'});
+ P({type:'turnStart',turnId:'t2',route:routes[1],reason:'Open-ended visual coding task · your feedback favors it over Opus',how:'learned'});
+ P({type:'event',turnId:'t2',event:{kind:'tool',id:'4',title:'$ rg -l "Button" src/settings',status:'done',output:'src/settings/Page.tsx'}});
+ P({type:'event',turnId:'t2',event:{kind:'tool',id:'5',title:'Edit src/settings/Page.css',status:'running'}});
+ P({type:'busy',busy:true});
+ document.getElementById('input').value='ok, and match the dark theme';
+ document.getElementById('input').dispatchEvent(new Event('input'));
+ P({type:'preview',label:'Codex Astra',harness:'codex',model:'gpt-6.3-astra',reason:'Visual coding task · best fit · reading…'});
+},50);
+</script>
+</body></html>
