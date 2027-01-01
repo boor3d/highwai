@@ -18,7 +18,7 @@ import { computeStats, Stats } from './learn/stats';
 import { Store } from './learn/store';
 import { allModels, EFFORTS, effortUp, ModelInfo, modelKeyOf, nearestEffort, normEffort, pairKey, pickId, routeForModel, routeForPick } from './models';
 import { classifierPrompt, parseClassifierReply, parseEffortPin, parseOverride, Route, RouteDecision, routeByRules } from './router';
-import { keywordReading, NEED_LABEL, Needs, NEEDS, Reading, RubricReader, trivialReading, within } from './rubric';
+import { keywordReading, looksLikeFollowUp, NEED_LABEL, Needs, NEEDS, Reading, RubricReader, trivialReading, within } from './rubric';
 
 /** Everything the router needs, whether it comes from VS Code settings or the CLI config file. */
 export interface Settings {
@@ -348,6 +348,7 @@ export class Engine {
     return prompt.split(/\s+/).filter(Boolean).length <= 12 ? this.previousPrompt(convo) : undefined;
   }
 
+  /** Short, no topic of its own that the word lists can see. It may still be a new task: see decide(). */
   private isFollowUp(prompt: string, kw: Reading, convo: Conversation) {
     return this.s.stickyFollowUps && !!convo.lastRoute && kw.hits === 0 && prompt.split(/\s+/).filter(Boolean).length <= 8;
   }
@@ -357,8 +358,8 @@ export class Engine {
     const trivial = trivialReading(prompt);
     if (trivial) return trivial;
     const ai = this.s.rubric === 'ai' ? this.reader.cached(prompt, this.contextFor(prompt, convo)) : undefined;
-    if (ai) return ai;
     const kw = keywordReading(prompt);
+    if (ai && !(this.isFollowUp(prompt, kw, convo) && looksLikeFollowUp(prompt))) return ai;
     if (this.isFollowUp(prompt, kw, convo) && convo.lastNeeds) return { ...kw, needs: convo.lastNeeds };
     return kw;
   }
@@ -389,6 +390,9 @@ export class Engine {
     const ws = words(prompt);
     const prevModel = convo.lastRoute ? pickId({ harness: convo.lastRoute.harness, id: convo.lastRoute.model }) : undefined;
     const short = prompt.trim().split(/\s+/).length <= 8;
+    // A short prompt leans on the previous model only while its reading is a guess. Once it has been
+    // read, what it needs decides.
+    const guessed = reading.source !== 'ai' && !reading.task;
     const capAt = EFFORTS.indexOf(this.s.maxEffort);
     const cap = capAt < 0 ? EFFORTS.length - 1 : capAt;
 
@@ -419,7 +423,7 @@ export class Engine {
       const { m, key, effort, prof } = r;
       const usage = usageOf(r);
       const f = fit(reading.needs, prof.caps, usage);
-      const { vec, names } = pairFeatures({ key, harness: m.harness, model: m.id, effort }, reading.needs, f.util, { words: ws, prevModel, short });
+      const { vec, names } = pairFeatures({ key, harness: m.harness, model: m.id, effort }, reading.needs, f.util, { words: ws, prevModel, short: short && guessed });
       let p = f.util;
       let sd = 0;
       let learned = 0;
@@ -574,11 +578,11 @@ export class Engine {
 
     // 1. Read the task.
     const kw = keywordReading(prompt);
-    const followUp = !forced && !pins.effort && this.isFollowUp(prompt, kw, convo);
+    let followUp = !forced && !pins.effort && this.isFollowUp(prompt, kw, convo);
     let reading: Reading = kw;
     // A follow-up or a "think harder" nudge is the same task as before.
-    if ((followUp || pins.nudge) && convo.lastNeeds) reading = { ...kw, needs: convo.lastNeeds };
-    else if (!followUp) {
+    const continues = followUp && looksLikeFollowUp(prompt);
+    if (!continues && !pins.nudge) {
       const ctx = this.contextFor(prompt, convo);
       const trivial = trivialReading(prompt);
       const cached = s.rubric === 'ai' ? this.reader.cached(prompt, ctx) : undefined;
@@ -589,7 +593,10 @@ export class Engine {
         // A slow reading is not worth holding the prompt for: past READ_WAIT_MS, go with the keywords.
         reading = (await within(this.reader.read(prompt, cwd, ctx), READ_WAIT_MS)) ?? kw;
       }
+      // Read as a task of its own, so it isn't a follow-up. Unread, staying put is the best guess.
+      if (reading !== kw) followUp = false;
     }
+    if ((followUp || pins.nudge) && convo.lastNeeds) reading = { ...kw, needs: convo.lastNeeds };
     const forcedKey = forced ? pickId({ harness: forced.route.harness, id: forced.route.model }) : undefined;
     const rankOpts = { include: forcedKey };
 

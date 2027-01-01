@@ -16,24 +16,46 @@ export const V2_BASE = 3_000_000;
 /** The one shared model's key in the store. */
 export const V2_KEY = 'pairs-v2';
 
+/**
+ * The variances set how far one outcome moves the ranking. They are small enough that a single bad
+ * rating shifts similar work by a few points, not past every other model: it takes a repeat to
+ * settle it, and one unlucky turn in ten doesn't scramble the picks (test/routing-eval.js, noise).
+ */
 const BANDS: Record<string, [base: number, size: number, prior: [number, number]]> = {
-  m: [V2_BASE + 100_000, 50_000, [0, 0.02]], // model
-  nm: [V2_BASE + 200_000, 100_000, [0, 0.12]], // need × model
-  nf: [V2_BASE + 300_000, 100_000, [0, 0.06]], // need × family
-  nh: [V2_BASE + 400_000, 50_000, [0, 0.04]], // need × harness
-  wf: [V2_BASE + 500_000, 1 << 19, [0, 0.2]], // word × family
-  wh: [V2_BASE + 1_100_000, 1 << 19, [0, 0.1]], // word × harness
-  kh: [V2_BASE + 1_700_000, 50_000, [0, 0.04]], // file kind × harness
-  e: [V2_BASE + 1_800_000, 1_000, [0, 0.03]], // effort
-  ne: [V2_BASE + 1_810_000, 50_000, [0, 0.1]], // need × effort
-  fe: [V2_BASE + 1_870_000, 50_000, [0, 0.06]], // family × effort
-  we: [V2_BASE + 1_950_000, 1 << 19, [0, 0.12]], // word × effort
+  m: [V2_BASE + 100_000, 50_000, [0, 0.006]], // model
+  nm: [V2_BASE + 200_000, 100_000, [0, 0.036]], // need × model
+  nf: [V2_BASE + 300_000, 100_000, [0, 0.018]], // need × family
+  nh: [V2_BASE + 400_000, 50_000, [0, 0.012]], // need × harness
+  wf: [V2_BASE + 500_000, 1 << 19, [0, 0.06]], // word × family
+  wh: [V2_BASE + 1_100_000, 1 << 19, [0, 0.03]], // word × harness
+  kh: [V2_BASE + 1_700_000, 50_000, [0, 0.012]], // file kind × harness
+  e: [V2_BASE + 1_800_000, 1_000, [0, 0.009]], // effort
+  ne: [V2_BASE + 1_810_000, 50_000, [0, 0.03]], // need × effort
+  fe: [V2_BASE + 1_870_000, 50_000, [0, 0.018]], // family × effort
+  we: [V2_BASE + 1_950_000, 1 << 19, [0, 0.036]], // word × effort
 };
 const NAMED_V2: Record<string, [index: number, prior: [number, number]]> = {
   util: [V2_BASE + 1, [1, 0.02]],
   'prev:same': [V2_BASE + 2, [0.05, 0.02]],
   'prev:same&short': [V2_BASE + 3, [0.6, 0.03]],
+  content: [V2_BASE + 4, [1.5, 1]],
 };
+
+/** Signals about how a turn went, as opposed to one option being preferred over another. */
+const OUTCOMES = new Set(['rating', 'redo-elsewhere', 'aborted', 'error', 'negative-reply', 'positive-reply', 're-ask', 'moved-on']);
+
+/**
+ * What an outcome teaches from. Most turns go fine whichever model runs them, so "fine" says little
+ * about the model that happened to run. The `content` feature stands for that: it starts out expecting
+ * things to go well and learns how often they do for this user, which leaves the model's own features
+ * to explain only what is out of the ordinary. Without it, every uneventful turn lifts whatever was
+ * picked, and the ranking drifts away from the best fit. It is the same for every option, so ranking
+ * ignores it.
+ */
+export function outcomeVec(x: Vec, signal: string): Vec {
+  const effortOnly = x.every(([i]) => isEffortFeature(i));
+  return OUTCOMES.has(signal) && !effortOnly ? [...x, [NAMED_V2.content[0], 1]] : x;
+}
 
 /** True for the effort features (e, ne, fe, we): what an effort-only lesson may touch. */
 export function isEffortFeature(i: number): boolean {

@@ -1,0 +1,25 @@
+set,prompt,coding,multi_step,visual,reasoning,speed,vague,risk
+fresh,users get logged out at random,3,2,0,3,0,1,2
+fresh,where is the websocket connection opened,1,1,0,0,2,0,0
+fresh,add csv export to the reports page,3,2,1,1,1,1,1
+fresh,bump lodash to 4.17.21,1,1,0,0,3,0,1
+fresh,move the whole frontend from webpack to vite,3,3,0,2,0,0,2
+fresh,can you make the signup form nicer,2,1,3,1,1,3,1
+fresh,search results come back in the wrong order,3,2,0,2,1,1,1
+fresh,what's a good way to store feature flags,0,0,0,2,2,1,0
+fresh,remove the unused imports in utils.ts,1,1,0,0,2,0,0
+fresh,purge all sessions older than a month from the live database,2,1,0,1,1,0,3
+fresh,plan how we would split the monolith into services,1,0,0,3,0,2,1
+fresh,write a bash one liner to count lines per file type,2,0,0,1,2,0,0
+fresh,the tooltip is cut off at the edge of the screen,2,1,2,1,2,0,0
+fresh,memory keeps growing until the server dies,3,2,0,3,0,1,2
+fresh,does git stash include untracked files,0,0,0,0,3,0,0
+fresh,build me a habit tracker app with reminders,3,3,2,1,0,2,0
+fresh,let users sign in with google,3,2,1,2,1,1,2
+fresh,translate the error messages to german,1,2,0,0,2,0,1
+fresh,make an isometric tileset for a farming game,1,1,3,1,1,1,0
+fresh,is this sql injectable,1,1,0,2,2,0,1
+fresh,improve the onboarding emails,1,1,1,1,1,3,1
+fresh,the api got slow since yesterday,3,2,0,2,1,1,2
+fresh,extract the validation logic into its own module,2,2,0,1,1,0,1
+fresh,set the default timeout to 30 seconds,1,1,0,0,3,0,1
