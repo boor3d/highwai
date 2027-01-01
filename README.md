@@ -11,7 +11,7 @@ your prompt ──► rubric reading ──► match against every model ──�
 
 In the default `adaptive` mode, Auto chooses among **every** Claude Code and Codex model **at every reasoning effort** (low to max), about 60 options:
 
-1. **Read the task.** Claude Haiku scores the prompt 0–3 on seven scales: coding, multi-step tool work, visual (UI, images, 3D, shaders…), reasoning difficulty, how much speed matters, how open-ended the request is, and what a mistake would cost. Every level has a definition and examples, so the same prompt gets the same score. Haiku only fills in the scores; the choice itself is the formula in step 3. It starts while you type, so it is usually ready when you press Enter. If it takes more than 1.5 seconds after that, word lists decide instead. Simple look-only commands (`ls`, `git status`, `cat package.json`) and greetings skip it. It runs through your Claude Code login. With `rubric: keywords`, word lists do it instantly instead.
+1. **Read the task.** Claude Haiku scores the prompt 0–3 on seven scales: coding, multi-step tool work, visual (UI, images, 3D, shaders…), reasoning difficulty, how much speed matters, how open-ended the request is, and what a mistake would cost. Every level has a definition and examples, so the same prompt gets the same score. Haiku only fills in the scores; the choice itself is the formula in step 3. It starts while you type, so it is usually ready when you press Enter. If it takes more than 1.5 seconds after that, word lists and the shape of the request (a question, a bug report, a tiny edit, a sweeping change…) decide instead. Simple look-only commands (`ls`, `git status`, `cat package.json`) and greetings skip it. It runs through your Claude Code login. With `rubric: keywords`, word lists do it instantly instead.
 2. **Profile every model at every effort.** Each option gets scores on the same dimensions: intelligence, coding, agentic, visual, speed. They come from [Artificial Analysis](https://artificialanalysis.ai/), which benchmarks each model at each effort: its Intelligence Index, output speed and time to first answer. The free data has no Coding or Agentic Index, so those are built-in estimates that move halfway with the measured intelligence. Visual skill has no free benchmark either, so it is a built-in estimate. Without a key, everything uses built-in estimates. Override any number with `modelProfiles`.
 3. **Match.** Each option's fit is how well its strengths cover what the task needs, quality first:
    - Capability above what the task needs counts for a quarter. An easy question gains little from the strongest model at max; a hard one gains from all of it.
@@ -39,12 +39,14 @@ In the default `adaptive` mode, Auto chooses among **every** Claude Code and Cod
   - `@opus:max` for a model at an effort, or `!high` anywhere in a prompt for that effort on whichever model Auto picks.
   - The effort dropdown next to the model dropdown in the panel; `/effort high` or `-e high` in the terminal; `/route opus:max` or `-r opus:max` to pin both.
   - Say **"think harder"** (or "be more careful", "dig deeper"…) after a reply: the same model runs again one effort up.
-- **Follow-ups stay put.** A short prompt with no clear topic, like "ok do it" or "try again", stays on the previous model.
+- **Follow-ups stay put.** A short prompt that continues the last one, like "ok do it" or "try again", stays on the previous model. A short prompt that starts something new ("orders vanish after a refresh") is read and routed on its own; if it can't be read in time, it stays put too.
 - **Sessions.** Each harness keeps its own native session, resumed every turn, so Claude and Codex each have their full history. When the route switches harness, the turns that harness missed go along with the prompt as context.
 
 ## Learning
 
 One shared model learns corrections on top of the benchmark fit, per need: how this model, its family (Astra, Sol, Opus…) and its harness actually do for you on coding, visual, multi-step and hard work, plus the words you use. It learns effort the same way: per kind of work, per model family, and per word ("carefully", "quick"). Lessons carry over to similar tasks and to related models, including new ones, without spilling onto unrelated work: if you keep redoing 3D work on Terra, 3D prompts move to Terra, while UI styling and coding stay where they were. On day one it follows the benchmarks.
+
+Most turns go fine whichever model ran them, so an uneventful turn says little about the model. Auto learns how often things go well for you in general, and credits or blames a model only for what stands out. One bad rating moves similar work by a few points; a clear change of model usually takes two.
 
 **What it learns from**, strongest first:
 
@@ -130,6 +132,8 @@ npm run package      # builds highwai-0.1.0.vsix
 ```
 
 `test/preview.html` renders the panel in a plain browser with a replayed conversation, for UI work.
+
+`npm test` runs offline tests of routing and learning. `node test/routing-eval.js` measures routing quality offline: new tasks in a running chat, follow-ups, prompts read by word lists, and simulated users who are content, unlucky or picky. It uses made-up benchmarks, so compare two builds (`--lib <other out dir>`) rather than reading its numbers as real-world quality.
 
 ## Copyright
 

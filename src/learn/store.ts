@@ -9,6 +9,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Vec } from './features';
 import { LaneModel } from './model';
+import { outcomeVec, V2_KEY } from './pairs';
 
 export interface DecisionEvent {
   type: 'decision';
@@ -38,6 +39,8 @@ export interface RewardEvent {
 export type LearnEvent = DecisionEvent | RewardEvent;
 
 const SNAPSHOT_EVERY = 25;
+/** Raise when learning from the same log would give a different model: older snapshots are then rebuilt from it. */
+const SNAPSHOT_VERSION = 2;
 
 export class Store {
   readonly dir: string;
@@ -100,7 +103,7 @@ export class Store {
           continue;
         }
         if (ev.type === 'reward') {
-          this.lane(ev.key).update(ev.x, ev.good, ev.weight, ev.ts);
+          this.lane(ev.key).update(ev.key === V2_KEY ? outcomeVec(ev.x, ev.signal) : ev.x, ev.good, ev.weight, ev.ts);
           this.sinceSnapshot++;
         }
       }
@@ -111,7 +114,7 @@ export class Store {
   }
 
   snapshot() {
-    const data = { offset: this.offset, lanes: Object.fromEntries([...this.lanes].map(([k, m]) => [k, m.toJSON()])) };
+    const data = { version: SNAPSHOT_VERSION, offset: this.offset, lanes: Object.fromEntries([...this.lanes].map(([k, m]) => [k, m.toJSON()])) };
     const tmp = `${this.modelPath}.${process.pid}.tmp`;
     try {
       fs.writeFileSync(tmp, JSON.stringify(data));
@@ -125,6 +128,7 @@ export class Store {
   private loadSnapshot() {
     try {
       const data = JSON.parse(fs.readFileSync(this.modelPath, 'utf8'));
+      if (data.version !== SNAPSHOT_VERSION) return;
       const size = fs.statSync(this.eventsPath).size;
       if (typeof data.offset !== 'number' || data.offset > size) return; // stale snapshot: replay from scratch
       for (const [k, v] of Object.entries(data.lanes ?? {})) this.lanes.set(k, LaneModel.fromJSON(v));
